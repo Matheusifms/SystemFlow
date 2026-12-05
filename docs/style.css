@@ -789,7 +789,7 @@ section {
 .stock2-page {
   --stock2-purple: #6f4bff; /* Tom principal usado em destaques e bordas. */
   --stock2-purple-light: #a855f7; /* Tom claro usado em textos e realces. */
-  --stock2-purple-glow: rgb(111 75 255 / 35%); /* Cor translúcida para sombras roxas. */
+  --stock2-purple-glow: rgb(168 85 247 / 52%); /* Intensifica o halo roxo dos elementos da Home. */
   --stock2-white: rgba(255, 255, 255, 0.92); /* Cor padrão dos textos claros. */
   min-height: 100%; /* Garante que a raiz cubra ao menos a altura disponível. */
   background: #000; /* Define o fundo preto da página. */
@@ -931,6 +931,11 @@ section {
 
 /* Limita e centraliza a área de conteúdo da tela inicial. */
 .stock2-page .container2 {
+  position: relative;
+  isolation: isolate;
+}
+
+.stock2-page .container2 {
   display: flex; /* Ativa o alinhamento flexível do conteúdo. */
   width: min(1120px, calc(100% - 64px)); /* Limita a largura e preserva margens laterais. */
   align-items: center; /* Centraliza verticalmente os elementos filhos. */
@@ -1053,7 +1058,7 @@ section {
 
 /* Destaca em roxo claro o nome dentro do título. */
 .stock2-page .perfil-info .nome span {
-  color: var(--stock2-purple-light); /* Diferencia o nome do restante da saudação. */
+  color: inherit; /* Permite que o GSAP anime a saudação inteira com a mesma cor. */
 }
 
 /* Formata o texto explicativo abaixo do título do perfil. */
@@ -1586,7 +1591,8 @@ section {
 /* Ajusta o espaçamento e a grade do cadastro em telas médias e pequenas. */
 @media (max-width: 760px) {
   /* Reduz a distância entre o menu fixo e o conteúdo. */
-  .stock2-page #gerenciar.active {
+  .stock2-page #gerenciar.active,
+  .stock2-page #status.active {
     padding-top: 104px; /* Usa menos espaço superior em telas menores. */
   }
 
@@ -1603,6 +1609,12 @@ section {
 }
 
 /* Centraliza a aba Status com o mesmo limite de largura usado em Gerenciar. */
+.stock2-page #status.active {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 126px clamp(16px, 5vw, 64px) 48px;
+}
+
 .stock2-page #status .gerenciar-container {
   width: min(1180px, 100%); /* Mantém o conteúdo alinhado e legível em telas largas. */
   margin: 0 auto; /* Centraliza o painel dentro da aba. */
@@ -1679,7 +1691,7 @@ section {
   display: flex; /* Alinha ícone e indicador horizontalmente. */
   min-width: 0; /* Permite que valores longos respeitem o limite da coluna. */
   align-items: center; /* Centraliza o conteúdo verticalmente. */
-  gap: 12px; /* Separa o ícone do texto do indicador. */
+  gap: 8px; /* Separa o ícone do texto do indicador. */
   min-height: 92px; /* Padroniza a altura dos cartões. */
   padding: 16px; /* Cria área interna confortável. */
   border: 1px solid rgb(255 255 255 / 8%); /* Delimita cada indicador. */
@@ -1875,6 +1887,521 @@ section {
   transition: none !important;
 }
 
+/* Aplica o fundo profundo com luzes roxas atrás de toda a página de estoque. */
+.stock2-page {
+  background: #05040a;
+}
+
+.stock2-page .body2 {
+  position: relative;
+  isolation: isolate;
+  background: #05040a;
+  background-attachment: fixed;
+}
+
+.stock2-page .sistema-inicial,
+.stock2-page .container2 {
+  background: transparent;
+}
+
+/* Unifica o acabamento fosco da navegação e dos cartões principais. */
+.stock2-page .menu2,
+.stock2-page .card-perfil,
+.stock2-page #gerenciar .produto-form,
+.stock2-page #gerenciar .produto-lista,
+.stock2-page #status .produto-lista,
+.stock2-page #configuracoes .configuracao-card {
+  border: 1px solid rgb(168 85 247 / 25%);
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.stock2-page .menu2 {
+  box-shadow: 0 12px 40px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 5%);
+}
+
+.stock2-page .card-perfil {
+  background:
+    rgb(14 12 24 / 58%);
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 12%);
+  box-shadow:
+    0 24px 80px rgb(0 0 0 / 48%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.stock2-page #gerenciar .produto-tabela th {
+  background: rgb(7 5 16 / 72%);
+}
+
+/* Dá um halo fixo ao avatar e aos indicadores sem animação pesada de sombra. */
+.stock2-page .avatar::before {
+  background:
+    radial-gradient(circle, transparent 48%, rgb(139 92 246 / 35%) 58%, rgb(139 92 246 / 15%) 69%, transparent 78%);
+  box-shadow: 0 0 64px rgb(139 92 246 / 30%);
+  filter: blur(8px);
+}
+
+.stock2-page #status .status-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgb(168 85 247 / 22%);
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.stock2-page #status .status-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(circle, rgb(168 85 247 / 18%), transparent 62%);
+  content: "";
+  pointer-events: none;
+}
+
+.stock2-page #status .status-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mantém alinhados o selo conectado e o botão maior para sair da conta. */
+.stock2-page .perfil-acoes {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.stock2-page .botao-sair-home {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border: 1px solid #ef4444;
+  border-radius: 12px;
+  background: rgb(239 68 68 / 20%);
+  color: #fca5a5;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.stock2-page .botao-sair-home img {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
+  object-fit: contain;
+}
+
+.stock2-page .botao-sair-home:hover,
+.stock2-page #configuracoes .configuracao-sair:hover {
+  border-color: #ef4444;
+  background: #ef4444;
+  box-shadow: 0 0 18px rgb(239 68 68 / 32%);
+  color: #fff;
+}
+
+.stock2-page .botao-sair-home:focus-visible,
+.stock2-page #configuracoes button:focus-visible,
+.stock2-page #configuracoes input:focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: 3px;
+}
+
+/* Organiza os formulários reais da área de configurações. */
+.stock2-page #configuracoes.active {
+  min-height: 100vh;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 126px clamp(16px, 5vw, 64px) 48px;
+}
+
+.stock2-page #configuracoes .gerenciar-container {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+
+.stock2-page #configuracoes .gerenciar-heading {
+  margin-bottom: 28px;
+}
+
+.stock2-page #configuracoes .gerenciar-eyebrow {
+  margin: 0 0 8px;
+  color: #c4a5ff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.stock2-page #configuracoes .gerenciar-heading h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+}
+
+.stock2-page #configuracoes .gerenciar-heading p:last-child {
+  margin: 8px 0 0;
+  color: rgb(255 255 255 / 58%);
+  font-size: 0.88rem;
+}
+
+.stock2-page #configuracoes .configuracoes-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.stock2-page #configuracoes .configuracao-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  margin: 0;
+  padding: 24px;
+  border-radius: 16px;
+  color: var(--stock2-white);
+}
+
+.stock2-page #configuracoes .configuracao-card h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.stock2-page #configuracoes .configuracao-card p {
+  margin: 7px 0 0;
+  color: rgb(255 255 255 / 58%);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.stock2-page #configuracoes .configuracao-campo {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 8px;
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.78rem;
+}
+
+.stock2-page #configuracoes .configuracao-campo input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 8px;
+  background: rgb(7 5 16 / 55%);
+  color: #fff;
+  font: inherit;
+}
+
+.stock2-page #configuracoes .configuracao-campo input:focus {
+  border-color: #a855f7;
+}
+
+.stock2-page #configuracoes .configuracao-acoes {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.stock2-page #configuracoes .produto-botao {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.stock2-page #configuracoes .produto-botao-principal {
+  border-color: rgb(168 85 247 / 55%);
+  background: rgb(111 75 255 / 28%);
+  color: #fff;
+}
+
+.stock2-page #configuracoes .produto-botao-principal:hover {
+  background: rgb(111 75 255 / 42%);
+}
+
+.stock2-page #configuracoes .botao-perigo {
+  border-color: rgb(248 113 113 / 40%);
+  background: rgb(248 113 113 / 8%);
+  color: #ffb4bc;
+}
+
+.stock2-page #configuracoes .botao-perigo:hover {
+  background: rgb(248 113 113 / 16%);
+}
+
+.stock2-page #configuracoes .configuracao-sair {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid #ef4444;
+  border-radius: 10px;
+  background: rgb(239 68 68 / 20%);
+  color: #fca5a5;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.stock2-page #configuracoes .configuracao-sair:hover {
+  color: #fff;
+}
+
+.stock2-page #configuracoes .configuracao-sair img {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
+  object-fit: contain;
+}
+
+/* Mantém ícones de cartões, títulos e botões dentro das áreas previstas. */
+.stock2-page .status-card-icon img,
+.stock2-page .status-card-icon svg,
+.stock2-page .gerenciar-heading img,
+.stock2-page .gerenciar-heading svg,
+.stock2-page .produto-lista-heading img,
+.stock2-page .produto-lista-heading svg,
+.stock2-page button img,
+.stock2-page button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.stock2-page .gerenciar-heading h1,
+.stock2-page .produto-lista-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stock2-page button,
+.stock2-page .status-card {
+  min-width: 0;
+}
+
+.stock2-page .botao-sair-home,
+.stock2-page #configuracoes .configuracao-sair,
+.stock2-page #configuracoes .produto-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stock2-page #configuracoes button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.stock2-page #configuracoes .configuracao-feedback {
+  min-height: 1.2em;
+  margin: 0;
+  color: #d7baff;
+  font-size: 0.78rem;
+}
+
+/* Empilha os cartões para manter os campos confortáveis em telas menores. */
+@media (max-width: 900px) {
+  .stock2-page #configuracoes .configuracoes-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .stock2-page #configuracoes.active,
+  .stock2-page #status.active {
+    padding-top: 108px;
+  }
+
+  .stock2-page #configuracoes .configuracoes-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .stock2-page .perfil-acoes {
+    gap: 0.7rem;
+  }
+}
+
+/* Impede que animações globais da primeira página afetem os textos do estoque. */
+.stock2-page h1,
+.stock2-page h2,
+.stock2-page p {
+  animation: none !important;
+  transition: none !important;
+}
+
+.stock2-page h1,
+.stock2-page h2 {
+  mix-blend-mode: normal;
+}
+
+/* Cancela o zoom global de títulos e parágrafos ao passar o mouse. */
+.stock2-page h1:hover,
+.stock2-page h2:hover,
+.stock2-page p:hover {
+  transform: none;
+}
+
+/* Mantém os parágrafos com o tamanho e alinhamento definidos pelo estoque. */
+.stock2-page p {
+  display: block;
+}
+
+@keyframes tituloCorSuave {
+  0% {
+    color: #ffffff;
+  }
+  35% {
+    color: #c084fc;
+  }
+  70% {
+    color: #60a5fa;
+  }
+  100% {
+    color: #34d399;
+  }
+}
+
+.stock2-page .titulo-animado {
+  animation: tituloCorSuave 5.4s ease-in-out infinite alternate !important;
+  transition: color 1.2s ease-in-out !important;
+  will-change: color;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stock2-page .titulo-animado {
+    animation: none !important;
+    color: #ffffff;
+  }
+}
+
+/* Alinha os três cabeçalhos pelo mesmo limite horizontal e sobrepõe regras herdadas. */
+.stock2-page #gerenciar.active,
+.stock2-page #status.active,
+.stock2-page #configuracoes.active {
+  box-sizing: border-box;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.stock2-page #gerenciar .gerenciar-container,
+.stock2-page #status .gerenciar-container,
+.stock2-page #configuracoes .gerenciar-container {
+  width: min(1180px, 100%);
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.stock2-page #gerenciar .gerenciar-heading,
+.stock2-page #status .gerenciar-heading,
+.stock2-page #configuracoes .gerenciar-heading {
+  width: 100%;
+  text-align: left;
+}
+
+.stock2-page #gerenciar .gerenciar-heading {
+  position: relative;
+}
+
+.stock2-page #gerenciar .gerenciar-heading > div {
+  padding-top: 26px;
+}
+
+.stock2-page #gerenciar .gerenciar-eyebrow {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+}
+
+.stock2-page #configuracoes .gerenciar-heading > div {
+  width: 100%;
+}
+
+.stock2-page #configuracoes .gerenciar-heading h1 {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+/* Garante que a cor animada prevaleça sobre o branco dos cabeçalhos específicos. */
+.stock2-page #gerenciar h1.titulo-animado,
+.stock2-page #status h1.titulo-animado,
+.stock2-page #configuracoes h1.titulo-animado {
+  animation: tituloCorSuave 5.4s ease-in-out infinite alternate !important;
+  transition: color 1.2s ease-in-out !important;
+  will-change: color;
+}
+
 @view-transition {
   navigation: auto;
+}
+
+/* Posiciona as luzes coloridas atrás do cartão sem bloquear interações. */
+.stock2-page .orb-roxo,
+.stock2-page .orb-ciano {
+  position: absolute;
+  z-index: 0;
+  width: clamp(220px, 30vw, 360px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(85px);
+  pointer-events: none;
+}
+
+.stock2-page .orb-roxo {
+  top: 10%;
+  left: 3%;
+  background: rgb(139 92 246 / 45%);
+}
+
+.stock2-page .orb-ciano {
+  right: 2%;
+  bottom: 0;
+  background: rgb(56 189 248 / 25%);
+}
+
+/* Mostra a imagem inteira e centralizada dentro do avatar circular. */
+.stock2-page .avatar-image {
+  background: #171221;
+  object-fit: contain;
+  object-position: center;
 }

@@ -50,27 +50,58 @@ const configEmail = document.getElementById("config-usuario-email");
 if (configNome && currentUser) configNome.textContent = currentUser.nome;
 if (configEmail && currentUser) configEmail.textContent = currentUser.email;
 
-const configAviso = document.querySelector("#configuracoes .configuracoes-em-breve");
-const configAvisoTexto = document.querySelector("#configuracoes .configuracoes-em-breve span");
-if (configAvisoTexto && typeof gsap !== "undefined") {
-  gsap.set(configAvisoTexto, { opacity: 1, scale: 0.96 });
-  gsap.to(configAvisoTexto, {
-    color: "#37e1a5",
-    boxShadow: "0 0 34px rgba(55, 225, 165, 0.32)",
-    scale: 1,
-    duration: 1.1,
-    ease: "power2.inOut",
-    repeat: -1,
-    yoyo: true,
-  });
-}
-if (configAviso && typeof gsap !== "undefined") {
-  gsap.fromTo(
-    configAviso,
-    { opacity: 0 },
-    { opacity: 1, duration: 0.5, ease: "power2.out" }
-  );
-}
+// Mantém nome e limite de alerta separados para cada conta neste navegador.
+const profileNameStorageKey = currentUser
+  ? `system-flow-stock-display-name-${currentUser.id}`
+  : "system-flow-stock-display-name";
+const lowStockStorageKey = currentUser
+  ? `system-flow-stock-low-limit-${currentUser.id}`
+  : "system-flow-stock-low-limit";
+const savedDisplayName = localStorage.getItem(profileNameStorageKey);
+const displayedName = savedDisplayName || currentUser?.nome || "Nome";
+const nomeInput = document.getElementById("config-nome-input");
+const limiteInput = document.getElementById("config-limite-estoque");
+const statusLimiteLabel = document.getElementById("status-limite-label");
+const nomeFeedback = document.getElementById("config-nome-feedback");
+const limiteFeedback = document.getElementById("config-limite-feedback");
+const savedLowStockLimit = localStorage.getItem(lowStockStorageKey);
+let lowStockLimit = savedLowStockLimit === null ? 5 : Number(savedLowStockLimit);
+if (!Number.isInteger(lowStockLimit) || lowStockLimit < 0) lowStockLimit = 5;
+
+if (nomeTitulo) nomeTitulo.textContent = displayedName;
+if (configNome) configNome.textContent = displayedName;
+if (nomeInput) nomeInput.value = displayedName;
+if (limiteInput) limiteInput.value = String(lowStockLimit);
+if (statusLimiteLabel) statusLimiteLabel.textContent = `Estoque baixo (até ${lowStockLimit})`;
+
+// Salva o nome e atualiza imediatamente a saudação da Home.
+document.getElementById("form-config-nome")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const nome = nomeInput.value.trim();
+  if (!nome) {
+    nomeFeedback.textContent = "Informe um nome válido.";
+    return;
+  }
+  localStorage.setItem(profileNameStorageKey, nome);
+  if (nomeTitulo) nomeTitulo.textContent = nome;
+  if (configNome) configNome.textContent = nome;
+  nomeFeedback.textContent = "Nome salvo.";
+});
+
+// Atualiza o limite de alerta e recalcula o indicador de estoque baixo.
+document.getElementById("form-config-alerta")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const limite = Number(limiteInput.value);
+  if (!Number.isInteger(limite) || limite < 0) {
+    limiteFeedback.textContent = "Informe um número inteiro igual ou maior que zero.";
+    return;
+  }
+  lowStockLimit = limite;
+  localStorage.setItem(lowStockStorageKey, String(lowStockLimit));
+  if (statusLimiteLabel) statusLimiteLabel.textContent = `Estoque baixo (até ${lowStockLimit})`;
+  updateStatusSummary();
+  limiteFeedback.textContent = "Limite salvo.";
+});
 
 const btnSairHome = document.getElementById("btn-sair-home");
 const btnSairConfig = document.getElementById("btn-sair-config");
@@ -110,6 +141,18 @@ if (inputFoto) {
 const navs = document.querySelectorAll(".btn-nav2");
 const contents = document.querySelectorAll(".content2");
 
+// Mantém cores suaves nos títulos principais das três abas.
+if (typeof gsap !== "undefined") {
+  gsap.timeline({
+    repeat: -1,
+    defaults: { duration: 2.7, ease: "sine.inOut" },
+  })
+    .to(".titulo-animado", { color: "#c084fc", stagger: 0.18 })
+    .to(".titulo-animado", { color: "#60a5fa", stagger: 0.18 })
+    .to(".titulo-animado", { color: "#34d399", stagger: 0.18 })
+    .to(".titulo-animado", { color: "#ffffff", stagger: 0.18 });
+}
+
 navs.forEach((nav) => {
   nav.addEventListener("click", () => {
     const content = document.getElementById(nav.dataset.contentId);
@@ -128,23 +171,22 @@ navs.forEach((nav) => {
       }
     });
 
-    // Anima suavemente a aba ativa para dar continuidade visual à navegação.
+    // Anima suavemente o painel e seus cartões ao trocar de aba.
     if (typeof gsap !== "undefined") {
       gsap.killTweensOf(content);
       gsap.fromTo(
         content,
         { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.45, ease: "power2.out", clearProps: "transform" }
+        { opacity: 1, y: 0, duration: 1.2, ease: "power3.out", clearProps: "transform" }
       );
-
-      // Destaque suave dos cartões somente quando o painel Status é exibido.
-      if (nav.dataset.contentId === "status") {
-        gsap.fromTo(
-          "#status .status-card",
-          { opacity: 0, y: 8 },
-          { opacity: 1, y: 0, duration: 0.38, stagger: 0.06, ease: "power2.out", overwrite: "auto" }
-        );
-      }
+      const cards = content.querySelectorAll(
+        ".card-perfil, .status-resumo, .status-movimentacoes, .status-card, .gerenciar-heading, .produto-form:not([hidden]), .produto-lista, .configuracao-card"
+      );
+      gsap.fromTo(
+        cards,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 1.0, stagger: 0.14, ease: "power3.out", overwrite: "auto" }
+      );
     }
   });
 });
@@ -164,6 +206,85 @@ const productEmptyState = document.getElementById("produto-lista-vazia");
 const productCount = document.getElementById("produto-contagem");
 
 let products = [];
+
+// Recalcula os indicadores com os produtos atuais e o limite escolhido.
+function updateStatusSummary() {
+  const totalProdutos = document.getElementById("status-total-produtos");
+  const totalUnidades = document.getElementById("status-total-unidades");
+  const valorTotal = document.getElementById("status-valor-total");
+  const estoqueBaixo = document.getElementById("status-estoque-baixo");
+
+  if (totalProdutos) totalProdutos.textContent = String(products.length);
+  if (totalUnidades) {
+    totalUnidades.textContent = String(
+      products.reduce((total, product) => total + Number(product.quantidade || 0), 0)
+    );
+  }
+  if (valorTotal) {
+    valorTotal.textContent = formatProductPrice(
+      products.reduce(
+        (total, product) => total + Number(product.quantidade || 0) * Number(product.valor || 0),
+        0
+      )
+    );
+  }
+  if (estoqueBaixo) {
+    estoqueBaixo.textContent = String(
+      products.filter((product) => Number(product.quantidade) <= lowStockLimit).length
+    );
+  }
+}
+
+// Baixa uma cópia JSON dos produtos atualmente carregados.
+document.getElementById("btn-exportar-estoque")?.addEventListener("click", () => {
+  const arquivo = new Blob([JSON.stringify(products, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(arquivo);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "estoque-system-flow.json";
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+// Confirma e remove os produtos de teste usando a rota existente de exclusão.
+document.getElementById("btn-resetar-dados")?.addEventListener("click", async (event) => {
+  if (!products.length) {
+    document.getElementById("config-dados-feedback").textContent = "Não há produtos para remover.";
+    return;
+  }
+  const confirmar = window.confirm(
+    `Remover os ${products.length} produtos desta conta? Esta ação não pode ser desfeita.`
+  );
+  if (!confirmar) {
+    return;
+  }
+
+  const button = event.currentTarget;
+  const feedback = document.getElementById("config-dados-feedback");
+  button.disabled = true;
+  feedback.textContent = "Removendo produtos...";
+  try {
+    for (const product of [...products]) {
+      const resposta = await fetch(
+        `${API_URL}/api/produtos/${product.id}?usuario_id=${encodeURIComponent(currentUser.id)}`,
+        { method: "DELETE" }
+      );
+      if (!resposta.ok) throw new Error("Não foi possível remover todos os produtos.");
+    }
+    await loadProductsFromServer();
+    await loadMovementsFromServer();
+    feedback.textContent = "Produtos de teste removidos.";
+  } catch (error) {
+    console.error("Erro ao resetar os dados de teste:", error);
+    feedback.textContent = "Erro ao remover os produtos. Atualize e tente novamente.";
+    await loadProductsFromServer();
+    await loadMovementsFromServer();
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function formatProductPrice(value) {
   return Number(value || 0).toLocaleString("pt-BR", {
@@ -186,19 +307,9 @@ async function loadProductsFromServer() {
     const resposta = await fetch(`${API_URL}/api/produtos?usuario_id=${encodeURIComponent(currentUser.id)}`);
     if (!resposta.ok) throw new Error("Erro ao carregar produtos do servidor.");
 
-    const { produtos, resumo } = await resposta.json();
+    const { produtos } = await resposta.json();
     products = produtos || [];
-
-    // Atualiza os indicadores da aba Status
-    const elTotalProdutos = document.getElementById("status-total-produtos");
-    const elTotalUnidades = document.getElementById("status-total-unidades");
-    const elValorTotal = document.getElementById("status-valor-total");
-    const elEstoqueBaixo = document.getElementById("status-estoque-baixo");
-
-    if (elTotalProdutos) elTotalProdutos.textContent = resumo.totalProdutos;
-    if (elTotalUnidades) elTotalUnidades.textContent = resumo.totalUnidades;
-    if (elValorTotal) elValorTotal.textContent = formatProductPrice(resumo.valorTotal);
-    if (elEstoqueBaixo) elEstoqueBaixo.textContent = resumo.estoqueBaixo;
+    updateStatusSummary();
 
     renderProducts();
   } catch (error) {
@@ -533,40 +644,91 @@ productForm.addEventListener("submit", async (event) => {
 loadProductsFromServer();
 loadMovementsFromServer();
 
-// Divide o título em caracteres para animar cada letra com um pequeno atraso.
-gsap.registerPlugin(SplitText);
-const saudar = new SplitText(".nome", {
-  type: "chars",
-});
-gsap.set(saudar.chars, {
-  textShadow: "0 0 14px #000000",
-});
-gsap.to(saudar.chars, {
-  color: "#37e1a5",
-  y: -1,
-  duration: 5.9,
-  ease: "sine.inOut",
-  repeat: -1,
-  yoyo: true,
-  stagger: 0.07,
-});
+// Faz as duas luzes flutuarem lentamente em direções opostas.
+if (typeof gsap !== "undefined") {
+  gsap.to(".orb-roxo", {
+    x: 34,
+    y: -24,
+    scale: 1.12,
+    duration: 6,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut",
+  });
+  gsap.to(".orb-ciano", {
+    x: -38,
+    y: 28,
+    scale: 1.14,
+    duration: 7.5,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut",
+  });
+}
 
-const frase = new SplitText(".perfil-descricao", {
-  type: "chars",
-});
-gsap.from(frase.chars, {
-  opacity: 0,
-  y: -4,
-  color: "blue",
-  duration: 4.8,
-  stagger: 0.03,
-  ease: "power2.out",
-  filter: "blur(5px)",
-  yoyo: true,
-});
+// Anima as boas-vindas com cores neon e uma onda vertical leve.
+if (typeof gsap !== "undefined" && typeof SplitText !== "undefined") {
+  gsap.registerPlugin(SplitText);
+  const saudacao = new SplitText(".nome", { type: "chars" });
+  const boasVindas = new SplitText(".perfil-boas-vindas", { type: "chars" });
+  const descricao = new SplitText(".perfil-descricao", { type: "words" });
 
-gsap.fromTo(
-  ".perfil-boas-vindas",
-  { opacity: 0, y: -4 },
-  { opacity: 1, y: 0, duration: 2.0, ease: "power2.out" }
-);
+  const animarCoresNeon = (letras) => {
+    gsap.fromTo(
+      letras,
+      { opacity: 0, y: 8, color: "#a855f7" },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.45,
+        stagger: 0.035,
+        ease: "power2.out",
+      }
+    );
+
+    // Repete o ciclo de cores em loop, com uma oscilação leve nas letras.
+    gsap.timeline({ delay: 0.45, repeat: -1, defaults: { ease: "sine.inOut" } })
+      .to(letras, {
+        color: "#10f3a7",
+        y: -4,
+        duration: 1.6,
+        stagger: { each: 0.035, from: "start" },
+      })
+      .to(letras, {
+        color: "#38bdf8",
+        y: 0,
+        duration: 1.6,
+        stagger: { each: 0.035, from: "start" },
+      })
+      .to(letras, {
+        color: "#a855f7",
+        y: -4,
+        duration: 1.6,
+        stagger: { each: 0.035, from: "start" },
+      })
+      .to(letras, {
+        y: 0,
+        duration: 1.6,
+        stagger: { each: 0.035, from: "start" },
+      });
+  };
+
+  animarCoresNeon(saudacao.chars);
+  animarCoresNeon(boasVindas.chars);
+  gsap.fromTo(
+    descricao.words,
+    { opacity: 0, y: 5 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.04, ease: "power2.out" }
+  );
+}
+
+if (typeof gsap !== "undefined") {
+  // Mantém a animação da Home suave também quando SplitText não estiver disponível.
+  if (typeof SplitText === "undefined") {
+    gsap.fromTo(
+      ".perfil-boas-vindas",
+      { opacity: 0, y: -4 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }
+    );
+  }
+}
