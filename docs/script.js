@@ -22,6 +22,14 @@ navs.forEach((nav) => {
   }
 });
 
+const btnOrcamento = document.getElementById('orcamento');
+if (btnOrcamento) {
+  btnOrcamento.addEventListener('click', () => {
+    const btnLoginNav = document.querySelector('.btn-nav[content-id="login"]');
+    if (btnLoginNav) navClicked(btnLoginNav);
+  });
+}
+
 // Botão de atalho dentro da aba de login ("não tem uma conta? Cadastre-se")
 const btnIrParaCadastro = document.getElementById('btn-cadastro');
 if (btnIrParaCadastro) {

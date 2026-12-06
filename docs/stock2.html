@@ -71,6 +71,9 @@
     <!-- ABA HOME -->
     <section id="inicio" class="content2 sistema-inicial active">
       <div class="container2">
+        <!-- Luzes decorativas da Home, posicionadas atrás do cartão de perfil. -->
+        <div class="orb-roxo" aria-hidden="true"></div>
+        <div class="orb-ciano" aria-hidden="true"></div>
         <div class="card-perfil">
           <div class="avatar">
             <label
@@ -95,17 +98,19 @@
             <p class="perfil-descricao">
               Organize e acompanhe seu estoque em um só lugar.
             </p>
-            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem;">
+            <div class="perfil-acoes">
               <div class="sis-cnct">
                 <span class="status-indicador" aria-hidden="true"></span>
                 <span>Sistema conectado</span>
               </div>
               <button
                 type="button"
-                class="produto-remover"
+                class="botao-sair-home"
                 id="btn-sair-home"
               >
-                Sair da conta
+                <!-- Troque o src abaixo pelo caminho do seu ícone de saída. -->
+                <img src="imgs/image copy 19.png" alt="" aria-hidden="true" />
+                <span>Sair da conta</span>
               </button>
             </div>
           </div>
@@ -124,7 +129,7 @@
         <div class="gerenciar-heading">
           <div>
             <p class="gerenciar-eyebrow">VISÃO GERAL</p>
-            <h1>Status do estoque</h1>
+            <h1 class="titulo-animado">Status do estoque</h1>
             <p>Acompanhe os totais e o histórico de compras, vendas e cadastros.</p>
           </div>
         </div>
@@ -163,7 +168,7 @@
             <article class="status-card status-card-blue">
               <span class="status-card-icon" aria-hidden="true">!</span>
               <div>
-                <small>Estoque baixo (até 5)</small>
+                <small id="status-limite-label">Estoque baixo (até 5)</small>
                 <h3 id="status-estoque-baixo">0</h3>
               </div>
             </article>
@@ -208,7 +213,7 @@
         <div class="gerenciar-heading">
           <div>
             <p class="gerenciar-eyebrow">CONTROLE DE ESTOQUE</p>
-            <h1 id="gerenciar-titulo">Produtos cadastrados</h1>
+            <h1 id="gerenciar-titulo" class="titulo-animado">Produtos cadastrados</h1>
             <p>Cadastre, registre entradas (compras) ou saídas (vendas) do seu estoque.</p>
           </div>
           <button class="produto-botao produto-botao-principal" id="abrir-form-produto" type="button">
@@ -245,11 +250,11 @@
             </label>
             <label class="produto-campo" for="produto-quantidade">
               Quantidade
-              <input id="produto-quantidade" name="quantidade" type="number" min="0" step="1" placeholder="0" required />
+              <input id="produto-quantidade" min="1" max="10000" name="quantidade" type="number" min="0" step="1" placeholder="0" required />
             </label>
             <label class="produto-campo" for="produto-valor">
               Valor unitário (R$)
-              <input id="produto-valor" name="valor" type="number" min="0" step="0.01" placeholder="0,00" required />
+              <input id="produto-valor" min="0.1" max="10000" name="valor" type="number" min="0" step="0.01" placeholder="0,00" required />
             </label>
           </div>
           <p class="produto-feedback" id="produto-feedback" role="status" aria-live="polite"></p>
@@ -292,38 +297,68 @@
       </div>
     </section>
 
-    <!-- ABA CONFIGURAÇÕES (CONTA E LOGOUT) -->
+    <!-- ABA CONFIGURAÇÕES: perfil, alertas e gerenciamento de dados. -->
     <section
       class="content2 sistema-inicial"
       id="configuracoes"
-      aria-label="Configurações"
+      aria-labelledby="configuracoes-titulo"
     >
-      <div class="configuracoes-em-breve" role="status" aria-label="Configurações em breve">
-        <span>Em breve</span>
-      </div>
       <div class="gerenciar-container">
         <div class="gerenciar-heading">
           <div>
             <p class="gerenciar-eyebrow">MINHA CONTA</p>
-            <h1>Configurações</h1>
-            <p>Informações da sessão conectada ao banco de dados.</p>
+            <h1 id="configuracoes-titulo" class="titulo-animado">Configurações</h1>
+            <p>Personalize seu perfil e gerencie os dados do estoque.</p>
           </div>
         </div>
 
-        <div class="produto-lista">
-          <div class="produto-lista-heading">
+        <div class="configuracoes-cards">
+          <form class="configuracao-card" id="form-config-nome">
             <div>
-              <h2 id="config-usuario-nome">Usuário</h2>
-              <p id="config-usuario-email">email@exemplo.com</p>
+              <h2>Perfil do Usuário</h2>
+              <p>Altere o nome exibido na página inicial.</p>
             </div>
-            <button
-              type="button"
-              class="produto-remover"
-              id="btn-sair-config"
-            >
-              Sair da conta
+            <label class="configuracao-campo" for="config-nome-input">
+              Nome exibido
+              <input id="config-nome-input" name="nome" type="text" maxlength="80" required />
+            </label>
+            <button class="produto-botao produto-botao-principal" type="submit">Salvar Nome</button>
+            <button class="configuracao-sair" id="btn-sair-config" type="button">
+              <!-- Use aqui o mesmo caminho do ícone de saída exibido na Home. -->
+              <img src="imgs/image copy 19.png" alt="" aria-hidden="true" />
+              <span>Sair da conta</span>
             </button>
-          </div>
+            <p class="configuracao-feedback" id="config-nome-feedback" role="status" aria-live="polite"></p>
+          </form>
+
+          <form class="configuracao-card" id="form-config-alerta">
+            <div>
+              <h2>Alertas de Estoque</h2>
+              <p>Defina a quantidade que identifica estoque baixo.</p>
+            </div>
+            <label class="configuracao-campo" for="config-limite-estoque">
+              Limite mínimo de unidades
+              <input id="config-limite-estoque" name="limite" type="number" min="0" step="1" required />
+            </label>
+            <button class="produto-botao produto-botao-principal" type="submit">Salvar Limite</button>
+            <p class="configuracao-feedback" id="config-limite-feedback" role="status" aria-live="polite"></p>
+          </form>
+
+          <section class="configuracao-card" aria-labelledby="config-dados-titulo">
+            <div>
+              <h2 id="config-dados-titulo">Gerenciamento de Dados</h2>
+              <p>Exporte uma cópia ou remova os produtos de teste desta conta.</p>
+            </div>
+            <div class="configuracao-acoes">
+              <button class="produto-botao produto-botao-principal" id="btn-exportar-estoque" type="button">
+                Exportar Estoque (JSON)
+              </button>
+              <button class="produto-botao botao-perigo" id="btn-resetar-dados" type="button">
+                Resetar Dados de Teste
+              </button>
+            </div>
+            <p class="configuracao-feedback" id="config-dados-feedback" role="status" aria-live="polite"></p>
+          </section>
         </div>
       </div>
     </section>
