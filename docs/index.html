@@ -13,6 +13,9 @@
     />
   </head>
   <body>
+    <!-- Fundo decorativo fixo, separado dos textos e elementos da Home. -->
+    <div class="fundo-visual" aria-hidden="true"></div>
+
     <!-- CABEÇALHO COM NAVEGAÇÃO -->
     <header>
       <img class="logo" src="imgs/Frame.svg" alt="Logo do site" />
@@ -28,7 +31,8 @@
 
     <!-- SEÇÃO INTRO / HOME -->
     <section class="intro" id="inicio">
-      <h2>Sistema Flow</h2>
+      <!-- Título decorativo contido na capa inicial. -->
+      <h2>Sistema flow</h2>
       <div class="titulo">
         <h1>Controle de estoque</h1>
         <p>
@@ -141,16 +145,110 @@
       </main>
     </section>
 
-    <!-- SEÇÃO SOBRE -->
+    <!-- SEÇÃO SOBRE: apresenta o problema, a solução, o fluxo e as telas do sistema. -->
     <section class="content" id="sobre">
       <main class="main-sobre">
-        <div class="container-sobre">
-          <h5>Sobre</h5>
-          <p>Bem-vindo à nossa plataforma! Somos uma equipe dedicada a fornecer as melhores soluções para sua organização e produtividade.</p>
+        <div class="sobre-conteudo">
+          <!-- Bloco 1: contexto do pequeno comércio e proposta do System Flow. -->
+          <section class="sobre-apresentacao" aria-labelledby="sobre-titulo">
+            <div class="sobre-cabecalho">
+              <span class="sobre-tag">SOBRE O SYSTEM FLOW</span>
+              <h2 id="sobre-titulo">Modernize o controle do seu pequeno comércio</h2>
+              <p>Mais clareza para cuidar do estoque, das vendas e dos resultados do seu negócio.</p>
+            </div>
+
+            <div class="sobre-introducao">
+              <article class="sobre-card sobre-card-problema">
+                <div class="sobre-dado">
+                  <strong>52%</strong>
+                  <span>das micro e pequenas empresas fecham antes de completar 5 anos</span>
+                  <div class="sobre-subdados">
+                    <span><strong>~60%</strong> apontam falta de conhecimento técnico</span>
+                    <span><strong>20% a 40%</strong> fecham já no 1º ano</span>
+                  </div>
+                  <small>Fontes: Sebrae e CNDL</small>
+                </div>
+                <h3>O cenário e a dor</h3>
+                <p>Micro e pequenos negócios movem a economia brasileira, mas muitos ainda controlam o estoque em cadernos, planilhas desatualizadas ou 'no olhômetro'. Sem visão clara das entradas e saídas, o comerciante sofre com furos de estoque, capital parado e só descobre o lucro ou prejuízo no fim do mês — enquanto os ERPs tradicionais do mercado são caros e complexos demais para a rotina da loja.</p>
+              </article>
+
+              <article class="sobre-card sobre-card-solucao">
+                <span class="sobre-icone" aria-hidden="true">✦</span>
+                <h3>Nossa Solução: Simples, leve e sob medida</h3>
+                <p>O <strong>System Flow</strong> nasceu para descomplicar a gestão de produtos e trazer acesso seguro para pequenos negócios, sem burocracia e sem mensalidades pesadas. Uma plataforma web intuitiva que substitui o papel por controle em tempo real, validação inteligente de dados (de <strong>1 a 50.000 unidades</strong> e de <strong>R$ 0,05 a R$ 50.000,00</strong> por item) e alertas preventivos de reposição.</p>
+                <p class="sobre-selo">90% dos pequenos negócios que digitalizaram processos mantiveram ou fortaleceram suas equipes (Sebrae/CNDL).</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Bloco 2: resume em três etapas o uso do sistema. -->
+          <section class="sobre-funcionamento" aria-labelledby="funcionamento-titulo">
+            <div class="sobre-titulo-bloco">
+              <span class="sobre-tag">SIMPLES NO DIA A DIA</span>
+              <h2 id="funcionamento-titulo">Como funciona</h2>
+            </div>
+            <div class="sobre-etapas">
+              <article class="sobre-card sobre-etapa">
+                <span class="etapa-icone" aria-hidden="true">▣</span>
+                <span class="etapa-numero">01</span>
+                <h3>Acesso Seguro</h3>
+                <p>Login rápido para proteger o inventário e manter os dados organizados por conta.</p>
+              </article>
+              <article class="sobre-card sobre-etapa">
+                <span class="etapa-icone" aria-hidden="true">↕</span>
+                <span class="etapa-numero">02</span>
+                <h3>Ação Direta no Estoque</h3>
+                <p>Cadastre produtos com foto, marca e preço, e registre entradas ou saídas em segundos.</p>
+              </article>
+              <article class="sobre-card sobre-etapa">
+                <span class="etapa-icone" aria-hidden="true">▥</span>
+                <span class="etapa-numero">03</span>
+                <h3>Resultado na Hora</h3>
+                <p>Acompanhe a lista atualizada, o valor total parado, alertas de estoque baixo (até 5 un.) e exporte backups em JSON.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Bloco 3: mostra as telas em um carrossel controlado por setas e pontos. -->
+          <section class="sobre-vitrine" aria-labelledby="vitrine-titulo">
+            <div class="sobre-titulo-bloco">
+              <span class="sobre-tag">VITRINE DO SISTEMA</span>
+              <h2 id="vitrine-titulo">O sistema por dentro</h2>
+            </div>
+            <div class="carrossel-moldura" aria-roledescription="carrossel" aria-label="Telas do System Flow">
+              <div class="carrossel-palco">
+                <figure class="carrossel-slide ativo" role="group" aria-roledescription="slide" aria-label="Tela 1 de 4">
+                  <img src="imgs/Screenshot_20261206-115630-display-2.png" alt="Tela de estoque do System Flow, com lista de produtos cadastrados" />
+                </figure>
+                <figure class="carrossel-slide" role="group" aria-roledescription="slide" aria-label="Tela 2 de 4" hidden>
+                  <img src="imgs/Screenshot_20261206-115958-display-2.png" alt="Formulário de cadastro de um novo produto no estoque" />
+                </figure>
+                <figure class="carrossel-slide" role="group" aria-roledescription="slide" aria-label="Tela 3 de 4" hidden>
+                  <img src="imgs/Screenshot_20261206-120017-display-2.png" alt="Produto listado no estoque com ações de entrada e saída" />
+                </figure>
+                <figure class="carrossel-slide" role="group" aria-roledescription="slide" aria-label="Tela 4 de 4" hidden>
+                  <img src="imgs/Screenshot_20261206-120034-display-2.png" alt="Painel com indicadores de status e movimentações do estoque" />
+                </figure>
+                <button class="carrossel-seta carrossel-anterior" type="button" aria-label="Mostrar tela anterior">‹</button>
+                <button class="carrossel-seta carrossel-proximo" type="button" aria-label="Mostrar próxima tela">›</button>
+              </div>
+              <div class="carrossel-rodape">
+                <div class="carrossel-pontos" role="group" aria-label="Escolher tela">
+                  <button class="carrossel-ponto ativo" type="button" aria-label="Tela 1: Estoque" aria-current="true"></button>
+                  <button class="carrossel-ponto" type="button" aria-label="Tela 2: Cadastro de novo produto"></button>
+                  <button class="carrossel-ponto" type="button" aria-label="Tela 3: Produto listado e ações"></button>
+                  <button class="carrossel-ponto" type="button" aria-label="Tela 4: Painel de indicadores"></button>
+                </div>
+                <p class="carrossel-legenda" aria-live="polite">1/4 — Tela de Estoque</p>
+              </div>
+            </div>
+          </section>
         </div>
       </main>
     </section>
 
+    <!-- Carrega o GSAP antes do script que anima os slides do carrossel. -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/gsap.min.js"></script>
     <!-- ARQUIVO JAVASCRIPT PRINCIPAL -->
     <script src="script.js"></script>
   </body>

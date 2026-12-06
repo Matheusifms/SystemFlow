@@ -100,6 +100,7 @@ document.getElementById("form-config-alerta")?.addEventListener("submit", (event
   localStorage.setItem(lowStockStorageKey, String(lowStockLimit));
   if (statusLimiteLabel) statusLimiteLabel.textContent = `Estoque baixo (até ${lowStockLimit})`;
   updateStatusSummary();
+  renderProducts();
   limiteFeedback.textContent = "Limite salvo.";
 });
 
@@ -204,8 +205,46 @@ const tableFeedback = document.getElementById("tabela-feedback");
 const productList = document.getElementById("lista-produtos");
 const productEmptyState = document.getElementById("produto-lista-vazia");
 const productCount = document.getElementById("produto-contagem");
+const lowStockAlerts = [
+  document.getElementById("alerta-estoque-status"),
+  document.getElementById("alerta-estoque-gerenciar"),
+];
+const stockNotification = document.getElementById("estoque-notificacao");
 
 let products = [];
+
+// Mantém os dois avisos sincronizados com o limite escolhido pelo usuário.
+function updateLowStockAlerts() {
+  const criticalProducts = products.filter(
+    (product) => Number(product.quantidade) <= lowStockLimit
+  );
+
+  lowStockAlerts.forEach((alert) => {
+    if (!alert) return;
+    const list = alert.querySelector("ul");
+    list.replaceChildren();
+    alert.hidden = criticalProducts.length === 0;
+
+    criticalProducts.forEach((product) => {
+      const item = document.createElement("li");
+      item.textContent = `${product.nome} (${Number(product.quantidade)} un. restantes)`;
+      list.appendChild(item);
+    });
+  });
+}
+
+// Exibe um aviso temporário e acessível para uma operação que atingiu o limite.
+function showStockNotification(product) {
+  if (!stockNotification) return;
+  stockNotification.textContent =
+    `Atenção: o produto ${product.nome} atingiu o estoque mínimo ` +
+    `(${Number(product.quantidade)} un.). Atente-se à reposição!`;
+  stockNotification.hidden = false;
+  window.clearTimeout(showStockNotification.timeoutId);
+  showStockNotification.timeoutId = window.setTimeout(() => {
+    stockNotification.hidden = true;
+  }, 8000);
+}
 
 // Recalcula os indicadores com os produtos atuais e o limite escolhido.
 function updateStatusSummary() {
@@ -213,6 +252,9 @@ function updateStatusSummary() {
   const totalUnidades = document.getElementById("status-total-unidades");
   const valorTotal = document.getElementById("status-valor-total");
   const estoqueBaixo = document.getElementById("status-estoque-baixo");
+  if (statusLimiteLabel) {
+    statusLimiteLabel.textContent = `Estoque baixo (até ${lowStockLimit})`;
+  }
 
   if (totalProdutos) totalProdutos.textContent = String(products.length);
   if (totalUnidades) {
@@ -233,6 +275,7 @@ function updateStatusSummary() {
       products.filter((product) => Number(product.quantidade) <= lowStockLimit).length
     );
   }
+  updateLowStockAlerts();
 }
 
 // Baixa uma cópia JSON dos produtos atualmente carregados.
@@ -373,8 +416,9 @@ async function movimentarEstoque(productId, tipo, quantidade) {
   if (!currentUser) return;
 
   const qtd = Number(quantidade);
-  if (!Number.isInteger(qtd) || qtd <= 0) {
-    mostrarFeedbackTabela("Informe uma quantidade válida (mínimo 1).", true);
+  // Bloqueia entradas e saídas fora da faixa permitida antes de chamar a API.
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > 50000) {
+    mostrarFeedbackTabela("Informe uma quantidade inteira entre 1 e 50.000 unidades.", true);
     return;
   }
 
@@ -395,6 +439,10 @@ async function movimentarEstoque(productId, tipo, quantidade) {
       mostrarFeedbackTabela(dados.mensagem, false);
       await loadProductsFromServer();
       await loadMovementsFromServer();
+      const updatedProduct = products.find((product) => Number(product.id) === Number(productId));
+      if (tipo === "saida" && updatedProduct && Number(updatedProduct.quantidade) <= lowStockLimit) {
+        showStockNotification(updatedProduct);
+      }
     } else {
       mostrarFeedbackTabela(dados.erro || "Não foi possível atualizar o estoque.", true);
     }
@@ -451,6 +499,13 @@ function renderProducts() {
     const name = document.createElement("span");
     name.textContent = product.nome;
     productCell.append(photo, name);
+    const quantidadeAtual = Number(product.quantidade);
+    if (quantidadeAtual <= lowStockLimit) {
+      const restockTag = document.createElement("span");
+      restockTag.className = "estoque-repor-tag";
+      restockTag.textContent = "Repor estoque";
+      productCell.appendChild(restockTag);
+    }
 
     // Coluna 2: Categoria
     const categoryCell = document.createElement("td");
@@ -462,7 +517,10 @@ function renderProducts() {
 
     // Coluna 4: Quantidade
     const quantityCell = document.createElement("td");
-    quantityCell.textContent = product.quantidade;
+    quantityCell.textContent = String(quantidadeAtual);
+    if (quantidadeAtual <= lowStockLimit) {
+      quantityCell.classList.add("estoque-quantidade-baixa");
+    }
 
     // Coluna 5: Valor unitário
     const priceCell = document.createElement("td");
@@ -479,6 +537,7 @@ function renderProducts() {
     const qtdInput = document.createElement("input");
     qtdInput.type = "number";
     qtdInput.min = "1";
+    qtdInput.max = "50000";
     qtdInput.value = "1";
     qtdInput.title = "Quantidade para entrada ou saída";
     qtdInput.setAttribute("aria-label", `Quantidade para movimentar ${product.nome}`);
@@ -595,6 +654,20 @@ productForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   productFeedback.textContent = "";
 
+  const quantidade = Number(document.getElementById("produto-quantidade").value);
+  const valor = Number(document.getElementById("produto-valor").value);
+
+  // Confere os limites também no JavaScript, inclusive em envios fora do formulário visual.
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 50000) {
+    productFeedback.textContent = "A quantidade deve ser um número inteiro entre 1 e 50.000 unidades.";
+    return;
+  }
+  if (!Number.isFinite(valor) || valor < 0.05 || valor > 50000) {
+    productFeedback.textContent = "O valor unitário deve ficar entre R$ 0,05 e R$ 50.000,00.";
+    return;
+  }
+  if (!productForm.reportValidity()) return;
+
   const [photoFile] = productPhotoInput.files;
   let foto = "";
   try {
@@ -610,8 +683,8 @@ productForm.addEventListener("submit", async (event) => {
     nome: document.getElementById("produto-nome").value.trim(),
     categoria: document.getElementById("produto-categoria").value.trim(),
     marca: document.getElementById("produto-marca").value.trim(),
-    quantidade: Number(document.getElementById("produto-quantidade").value),
-    valor: Number(document.getElementById("produto-valor").value),
+    quantidade,
+    valor,
     foto,
   };
 
@@ -631,6 +704,9 @@ productForm.addEventListener("submit", async (event) => {
       mostrarFeedbackTabela(`Produto "${novoProduto.nome}" cadastrado com sucesso!`, false);
       await loadProductsFromServer();
       await loadMovementsFromServer();
+      if (quantidade <= lowStockLimit) {
+        showStockNotification(novoProduto);
+      }
     } else {
       productFeedback.textContent = dados.erro || "Erro ao cadastrar produto.";
     }
