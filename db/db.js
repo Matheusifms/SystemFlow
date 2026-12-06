@@ -409,8 +409,8 @@ app.get('/', (req, res) => {
   res.sendFile(caminhoIndex);
 });
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Servidor funcionando em http://localhost:${PORT}`);
+  console.log(`Servidor funcionando na porta ${PORT}`);
   console.log(`Servindo arquivos do site a partir de: ${pastaSite}`);
 });

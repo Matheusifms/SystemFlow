@@ -80,12 +80,14 @@ document.getElementById("form-config-nome")?.addEventListener("submit", (event) 
   const nome = nomeInput.value.trim();
   if (!nome) {
     nomeFeedback.textContent = "Informe um nome válido.";
+    nomeFeedback.style.color = "#ff4d4d";
     return;
   }
   localStorage.setItem(profileNameStorageKey, nome);
   if (nomeTitulo) nomeTitulo.textContent = nome;
   if (configNome) configNome.textContent = nome;
   nomeFeedback.textContent = "Nome salvo.";
+  nomeFeedback.style.color = "#00ff88";
 });
 
 // Atualiza o limite de alerta e recalcula o indicador de estoque baixo.
@@ -94,6 +96,7 @@ document.getElementById("form-config-alerta")?.addEventListener("submit", (event
   const limite = Number(limiteInput.value);
   if (!Number.isInteger(limite) || limite < 0) {
     limiteFeedback.textContent = "Informe um número inteiro igual ou maior que zero.";
+    limiteFeedback.style.color = "#ff4d4d";
     return;
   }
   lowStockLimit = limite;
@@ -102,6 +105,7 @@ document.getElementById("form-config-alerta")?.addEventListener("submit", (event
   updateStatusSummary();
   renderProducts();
   limiteFeedback.textContent = "Limite salvo.";
+  limiteFeedback.style.color = "#00ff88";
 });
 
 const btnSairHome = document.getElementById("btn-sair-home");
@@ -196,6 +200,8 @@ navs.forEach((nav) => {
 // 4. GERENCIAMENTO DE PRODUTOS E MOVIMENTAÇÕES (SQLITE)
 // ======================================================
 const productForm = document.getElementById("form-produto");
+if (productForm) productForm.noValidate = true;
+
 const openProductFormButton = document.getElementById("abrir-form-produto");
 const cancelProductFormButton = document.getElementById("cancelar-form-produto");
 const productPhotoInput = document.getElementById("produto-foto");
@@ -212,6 +218,7 @@ const lowStockAlerts = [
 const stockNotification = document.getElementById("estoque-notificacao");
 
 let products = [];
+let movements = [];
 
 // Mantém os dois avisos sincronizados com o limite escolhido pelo usuário.
 function updateLowStockAlerts() {
@@ -278,23 +285,227 @@ function updateStatusSummary() {
   updateLowStockAlerts();
 }
 
-// Baixa uma cópia JSON dos produtos atualmente carregados.
-document.getElementById("btn-exportar-estoque")?.addEventListener("click", () => {
-  const arquivo = new Blob([JSON.stringify(products, null, 2)], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(arquivo);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "estoque-system-flow.json";
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+// Escapa caracteres especiais para evitar quebra de layout no relatório impresso.
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Gera um relatório visual completo (estoque + compras e vendas) para impressão / salvar em PDF.
+document.getElementById("btn-imprimir-relatorio")?.addEventListener("click", async () => {
+  const feedback = document.getElementById("config-dados-feedback");
+
+  if (!products.length && !movements.length) {
+    if (feedback) {
+      feedback.textContent = "Não há produtos nem movimentações registradas para gerar o relatório.";
+      feedback.style.color = "#ff4d4d";
+    }
+    return;
+  }
+
+  const janelaRelatorio = window.open("", "_blank", "width=980,height=740");
+  if (!janelaRelatorio) {
+    if (feedback) {
+      feedback.textContent = "Permita pop-ups no navegador para abrir o relatório de impressão.";
+      feedback.style.color = "#ff4d4d";
+    }
+    return;
+  }
+
+  // Garante o histórico atualizado direto do banco antes de montar o PDF.
+  let historicoMovimentacoes = [...movements];
+  try {
+    const resp = await fetch(`${API_URL}/api/movimentacoes?usuario_id=${encodeURIComponent(currentUser.id)}`);
+    if (resp.ok) {
+      historicoMovimentacoes = await resp.json();
+      movements = historicoMovimentacoes;
+    }
+  } catch (error) {
+    console.error("Erro ao atualizar movimentações para o relatório:", error);
+  }
+
+  const dataEmissao = new Date().toLocaleString("pt-BR");
+  const totalProdutos = products.length;
+  const totalUnidades = products.reduce((soma, p) => soma + Number(p.quantidade || 0), 0);
+  const valorTotalGeral = products.reduce(
+    (soma, p) => soma + Number(p.quantidade || 0) * Number(p.valor || 0),
+    0
+  );
+  const itensCriticos = products.filter((p) => Number(p.quantidade) <= lowStockLimit).length;
+
+  const linhasProdutos = products.length
+    ? products
+        .map((produto) => {
+          const qtd = Number(produto.quantidade || 0);
+          const unitario = Number(produto.valor || 0);
+          const subtotal = qtd * unitario;
+          const baixo = qtd <= lowStockLimit;
+
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(produto.nome)}</strong>
+                ${baixo ? '<span class="tag-baixo">Estoque baixo</span>' : ""}
+              </td>
+              <td>${escapeHtml(produto.categoria)}</td>
+              <td>${escapeHtml(produto.marca)}</td>
+              <td class="num ${baixo ? "critico" : ""}">${qtd}</td>
+              <td class="num">${formatProductPrice(unitario)}</td>
+              <td class="num"><strong>${formatProductPrice(subtotal)}</strong></td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="6" class="vazio">Nenhum produto cadastrado no estoque atual.</td></tr>`;
+
+  // Filtra e organiza todas as movimentações (compras/entradas, vendas/saídas e cadastros/exclusões).
+  const comprasVendas = historicoMovimentacoes.filter((mov) =>
+    /compra|venda|entrada|sa[ií]da/i.test(String(mov.acao || ""))
+  );
+  const totalCompras = historicoMovimentacoes.filter((mov) =>
+    /compra|entrada/i.test(String(mov.acao || ""))
+  ).length;
+  const totalVendas = historicoMovimentacoes.filter((mov) =>
+    /venda|sa[ií]da/i.test(String(mov.acao || ""))
+  ).length;
+
+  const listaParaExibir = historicoMovimentacoes.length ? historicoMovimentacoes : comprasVendas;
+  const linhasMovimentacoes = listaParaExibir.length
+    ? listaParaExibir
+        .map((mov) => {
+          const acao = String(mov.acao || "");
+          let classeBadge = "badge-outro";
+          if (/venda|sa[ií]da/i.test(acao)) classeBadge = "badge-venda";
+          else if (/compra|entrada/i.test(acao)) classeBadge = "badge-compra";
+
+          return `
+            <tr>
+              <td><span class="badge ${classeBadge}">${escapeHtml(acao)}</span></td>
+              <td><strong>${escapeHtml(mov.produto)}</strong></td>
+              <td class="num">${escapeHtml(mov.data_hora)}</td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="3" class="vazio">Nenhuma compra ou venda registrada até o momento.</td></tr>`;
+
+  janelaRelatorio.document.write(`
+    <!doctype html>
+    <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Relatório de Estoque e Movimentações - System Flow</title>
+        <style>
+          * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+          body { margin: 28px; color: #111827; background: #ffffff; }
+          header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #7c3aed; padding-bottom: 14px; margin-bottom: 20px; }
+          header h1 { margin: 0; font-size: 22px; color: #1e1b2e; }
+          header p { margin: 4px 0 0; font-size: 13px; color: #4b5563; }
+          .meta { text-align: right; font-size: 12px; color: #4b5563; }
+          .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+          .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 11px 12px; background: #f9fafb; }
+          .card small { display: block; font-size: 10.5px; text-transform: uppercase; color: #6b7280; margin-bottom: 4px; }
+          .card strong { font-size: 17px; color: #111827; }
+          h2 { font-size: 15px; color: #1e1b2e; margin: 24px 0 10px; border-left: 4px solid #7c3aed; padding-left: 8px; }
+          table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 12px; }
+          th { background: #1e1b2e; color: #ffffff; text-align: left; padding: 9px 8px; font-weight: 600; }
+          th.num, td.num { text-align: right; }
+          td { border-bottom: 1px solid #e5e7eb; padding: 8px; }
+          tr:nth-child(even) td { background: #f9fafb; }
+          .vazio { text-align: center; color: #6b7280; padding: 14px; }
+          .critico { color: #dc2626; font-weight: 700; }
+          .tag-baixo { display: inline-block; margin-left: 6px; padding: 2px 6px; font-size: 10px; font-weight: 600; color: #b91c1c; background: #fee2e2; border-radius: 4px; }
+          .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+          .badge-compra { background: #dbeafe; color: #1d4ed8; }
+          .badge-venda { background: #dcfce7; color: #15803d; }
+          .badge-outro { background: #f3e8ff; color: #6d28d9; }
+          footer { margin-top: 26px; font-size: 11px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 10px; }
+          @media print {
+            body { margin: 12mm; }
+            .card, th, .badge, .tag-baixo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            h2 { page-break-after: avoid; }
+            tr { page-break-inside: avoid; }
+          }
+        </style>
+      </head>
+      <body>
+        <header>
+          <div>
+            <h1>System Flow — Relatório Geral de Estoque</h1>
+            <p>Cliente / Conta: ${escapeHtml(displayedName)}</p>
+          </div>
+          <div class="meta">
+            <div>Emitido em: ${escapeHtml(dataEmissao)}</div>
+            <div>Limite de alerta: até ${lowStockLimit} un.</div>
+          </div>
+        </header>
+
+        <section class="resumo">
+          <div class="card"><small>Produtos Cadastrados</small><strong>${totalProdutos}</strong></div>
+          <div class="card"><small>Unidades em Estoque</small><strong>${totalUnidades}</strong></div>
+          <div class="card"><small>Valor Total em Estoque</small><strong>${formatProductPrice(valorTotalGeral)}</strong></div>
+          <div class="card"><small>Itens em Estoque Baixo</small><strong>${itensCriticos}</strong></div>
+          <div class="card"><small>Compras / Entradas</small><strong>${totalCompras}</strong></div>
+          <div class="card"><small>Vendas / Saídas</small><strong>${totalVendas}</strong></div>
+        </section>
+
+        <h2>1. Posição Atual do Estoque</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Categoria</th>
+              <th>Marca</th>
+              <th class="num">Qtd.</th>
+              <th class="num">Valor Unitário</th>
+              <th class="num">Valor Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhasProdutos}
+          </tbody>
+        </table>
+
+        <h2>2. Histórico de Compras, Vendas e Movimentações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Operação</th>
+              <th>Produto</th>
+              <th class="num">Data e Hora</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhasMovimentacoes}
+          </tbody>
+        </table>
+
+        <footer>Relatório gerado automaticamente pelo System Flow.</footer>
+      </body>
+    </html>
+  `);
+
+  janelaRelatorio.document.close();
+  janelaRelatorio.focus();
+  window.setTimeout(() => {
+    janelaRelatorio.print();
+  }, 250);
+
+  if (feedback) {
+    feedback.textContent = "Relatório completo aberto para impressão / salvar em PDF.";
+    feedback.style.color = "#00ff88";
+  }
 });
 
 // Confirma e remove os produtos de teste usando a rota existente de exclusão.
 document.getElementById("btn-resetar-dados")?.addEventListener("click", async (event) => {
+  const feedback = document.getElementById("config-dados-feedback");
   if (!products.length) {
-    document.getElementById("config-dados-feedback").textContent = "Não há produtos para remover.";
+    feedback.textContent = "Não há produtos para remover.";
+    feedback.style.color = "#ff4d4d";
     return;
   }
   const confirmar = window.confirm(
@@ -305,9 +516,9 @@ document.getElementById("btn-resetar-dados")?.addEventListener("click", async (e
   }
 
   const button = event.currentTarget;
-  const feedback = document.getElementById("config-dados-feedback");
   button.disabled = true;
   feedback.textContent = "Removendo produtos...";
+  feedback.style.color = "";
   try {
     for (const product of [...products]) {
       const resposta = await fetch(
@@ -319,9 +530,11 @@ document.getElementById("btn-resetar-dados")?.addEventListener("click", async (e
     await loadProductsFromServer();
     await loadMovementsFromServer();
     feedback.textContent = "Produtos de teste removidos.";
+    feedback.style.color = "#00ff88";
   } catch (error) {
     console.error("Erro ao resetar os dados de teste:", error);
     feedback.textContent = "Erro ao remover os produtos. Atualize e tente novamente.";
+    feedback.style.color = "#ff4d4d";
     await loadProductsFromServer();
     await loadMovementsFromServer();
   } finally {
@@ -340,6 +553,19 @@ function mostrarFeedbackTabela(mensagem, isErro = false) {
   if (!tableFeedback) return;
   tableFeedback.textContent = mensagem;
   tableFeedback.style.color = isErro ? "#ff4d4d" : "#00ff88";
+  tableFeedback.style.fontWeight = isErro ? "600" : "400";
+}
+
+function mostrarFeedbackProduto(mensagem, tipo = "erro") {
+  if (!productFeedback) return;
+  productFeedback.textContent = mensagem;
+  if (!mensagem) {
+    productFeedback.style.color = "";
+    productFeedback.style.fontWeight = "";
+    return;
+  }
+  productFeedback.style.color = tipo === "erro" ? "#ff4d4d" : "#c084fc";
+  productFeedback.style.fontWeight = tipo === "erro" ? "600" : "400";
 }
 
 // Busca os produtos do usuário logado no banco SQLite
@@ -370,14 +596,15 @@ async function loadMovementsFromServer() {
     if (!resposta.ok) throw new Error("Erro ao carregar movimentações.");
 
     const movimentacoes = await resposta.json();
+    movements = movimentacoes || [];
     const movementList = document.getElementById("lista-movimentacoes");
     const movementEmpty = document.getElementById("movimentacoes-lista-vazia");
 
     if (!movementList) return;
     movementList.replaceChildren();
-    if (movementEmpty) movementEmpty.hidden = movimentacoes.length > 0;
+    if (movementEmpty) movementEmpty.hidden = movements.length > 0;
 
-    movimentacoes.forEach((mov) => {
+    movements.forEach((mov) => {
       const row = document.createElement("tr");
       row.className = "produto-linha";
 
@@ -591,7 +818,7 @@ function renderProducts() {
 function closeProductForm() {
   productForm.reset();
   productForm.hidden = true;
-  productFeedback.textContent = "";
+  mostrarFeedbackProduto("");
   productPhotoPreview.replaceChildren("+");
   productPhotoPreview.classList.remove("com-imagem");
 }
@@ -615,7 +842,7 @@ function readProductPhoto(file) {
 
 openProductFormButton.addEventListener("click", () => {
   productForm.hidden = false;
-  productFeedback.textContent = "";
+  mostrarFeedbackProduto("");
   document.getElementById("produto-nome").focus();
 });
 
@@ -631,7 +858,7 @@ productPhotoInput.addEventListener("change", async () => {
 
   if (!file.type.startsWith("image/")) {
     productPhotoInput.value = "";
-    productFeedback.textContent = "Selecione um arquivo de imagem válido.";
+    mostrarFeedbackProduto("Selecione um arquivo de imagem válido.", "erro");
     return;
   }
 
@@ -642,31 +869,43 @@ productPhotoInput.addEventListener("change", async () => {
     preview.alt = "";
     productPhotoPreview.replaceChildren(preview);
     productPhotoPreview.classList.add("com-imagem");
-    productFeedback.textContent = "";
+    mostrarFeedbackProduto("");
   } catch (error) {
     console.error("Não foi possível carregar a foto do produto.", error);
-    productFeedback.textContent = "Não foi possível abrir a imagem selecionada.";
+    mostrarFeedbackProduto("Não foi possível abrir a imagem selecionada.", "erro");
   }
 });
 
 // Envia o novo produto para o banco SQLite
 productForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  productFeedback.textContent = "";
+  mostrarFeedbackProduto("");
 
-  const quantidade = Number(document.getElementById("produto-quantidade").value);
-  const valor = Number(document.getElementById("produto-valor").value);
+  const nome = document.getElementById("produto-nome").value.trim();
+  const categoria = document.getElementById("produto-categoria").value.trim();
+  const marca = document.getElementById("produto-marca").value.trim();
+  const quantidadeRaw = document.getElementById("produto-quantidade").value.trim();
+  const valorRaw = document.getElementById("produto-valor").value.trim();
+  const quantidade = Number(quantidadeRaw);
+  const valor = Number(valorRaw);
 
-  // Confere os limites também no JavaScript, inclusive em envios fora do formulário visual.
-  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 50000) {
-    productFeedback.textContent = "A quantidade deve ser um número inteiro entre 1 e 50.000 unidades.";
+  if (!nome || !categoria || !marca) {
+    mostrarFeedbackProduto("Preencha nome, categoria e marca do produto.", "erro");
     return;
   }
-  if (!Number.isFinite(valor) || valor < 0.05 || valor > 50000) {
-    productFeedback.textContent = "O valor unitário deve ficar entre R$ 0,05 e R$ 50.000,00.";
+
+  // Confere os limites de quantidade e valor e exibe o alerta em vermelho.
+  if (!quantidadeRaw || !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 50000) {
+    mostrarFeedbackProduto("A quantidade deve ser um número inteiro entre 1 e 50.000 unidades.", "erro");
+    document.getElementById("produto-quantidade").focus();
     return;
   }
-  if (!productForm.reportValidity()) return;
+
+  if (!valorRaw || !Number.isFinite(valor) || valor < 0.05 || valor > 50000) {
+    mostrarFeedbackProduto("O valor unitário deve ficar entre R$ 0,05 e R$ 50.000,00.", "erro");
+    document.getElementById("produto-valor").focus();
+    return;
+  }
 
   const [photoFile] = productPhotoInput.files;
   let foto = "";
@@ -674,21 +913,21 @@ productForm.addEventListener("submit", async (event) => {
     if (photoFile) foto = await readProductPhoto(photoFile);
   } catch (error) {
     console.error("Não foi possível carregar a foto do produto.", error);
-    productFeedback.textContent = "Não foi possível abrir a imagem selecionada.";
+    mostrarFeedbackProduto("Não foi possível abrir a imagem selecionada.", "erro");
     return;
   }
 
   const novoProduto = {
     usuario_id: Number(currentUser.id),
-    nome: document.getElementById("produto-nome").value.trim(),
-    categoria: document.getElementById("produto-categoria").value.trim(),
-    marca: document.getElementById("produto-marca").value.trim(),
+    nome,
+    categoria,
+    marca,
     quantidade,
     valor,
     foto,
   };
 
-  productFeedback.textContent = "Salvando produto...";
+  mostrarFeedbackProduto("Salvando produto...", "info");
 
   try {
     const resposta = await fetch(`${API_URL}/api/produtos`, {
@@ -708,11 +947,11 @@ productForm.addEventListener("submit", async (event) => {
         showStockNotification(novoProduto);
       }
     } else {
-      productFeedback.textContent = dados.erro || "Erro ao cadastrar produto.";
+      mostrarFeedbackProduto(dados.erro || "Erro ao cadastrar produto.", "erro");
     }
   } catch (error) {
     console.error("Erro ao salvar produto:", error);
-    productFeedback.textContent = "Erro ao conectar com o servidor.";
+    mostrarFeedbackProduto("Erro ao conectar com o servidor.", "erro");
   }
 });
 

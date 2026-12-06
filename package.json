@@ -1,30 +1,30 @@
 {
-  "name": "index",
+  "name": "system-flow",
   "version": "1.0.0",
-  "description": "Projeto junin festas mySQL",
+  "description": "Sistema Fluxo - Controle de produtos e acesso seguro",
   "keywords": [
     "login",
-    "senha",
-    "cadaastramento",
-    "mySQL",
+    "estoque",
+    "sqlite",
     "sistema",
     "banco",
     "de",
     "dados"
   ],
-  "homepage": "https://github.com/Matheusifms/Junin-festas#readme",
+  "homepage": "https://github.com/Matheusifms/SystemFlow#readme",
   "bugs": {
-    "url": "https://github.com/Matheusifms/Junin-festas/issues"
+    "url": "https://github.com/Matheusifms/SystemFlow/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Matheusifms/Junin-festas.git"
+    "url": "git+https://github.com/Matheusifms/SystemFlow.git"
   },
   "license": "ISC",
   "author": "Generoso, Arthur e Matheus",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "db/db.js",
   "scripts": {
+    "start": "node db/db.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
