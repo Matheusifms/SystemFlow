@@ -6,11 +6,26 @@
   box-sizing: border-box;
 }
 
+html {
+  background-color: #05030d;
+}
+
 body {
-  background-color:black;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
   color: rgba(255, 255, 255, 0.912);
   font-family: "Poppins", sans-serif;
   overflow-x: hidden;
+}
+
+/* Mantém a arte abstrata atrás de todas as seções durante toda a rolagem. */
+.fundo-visual {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #05030d url("imgs/section1.png") center / cover no-repeat;
+  pointer-events: none;
 }
 
 p {
@@ -67,6 +82,7 @@ h1:hover {
 
 h2 {
   animation: moverEixo 3s forwards;
+  color: white;
 }
 
 .btn-nav:hover {
@@ -151,24 +167,66 @@ section {
 }
 
 .intro {
-  background-image: url("imgs/section1.png");
-  background-size: cover;
-  background-position: center;
+  position: relative;
+  z-index: 0;
+  flex-direction: column;
+  gap: 18px;
   height: 100vh;
+  min-height: 600px;
+  overflow: hidden;
   justify-content: center;
   align-items: center;
   display: flex;
 }
 
+/* Oculta a capa enquanto outra seção da navegação SPA estiver aberta. */
+body:has(#sobre.active) #inicio {
+  visibility: hidden;
+}
+
+/* Mescla o título principal com o arco luminoso do fundo. */
 .intro h2 {
-  font-size: 11vw;
-  mix-blend-mode: color-dodge;
-  color: rgb(171, 169, 169);
-  margin-bottom: 50px;
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  font-size: clamp(2.5rem, 11vw, 10rem);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-transform: none;
+  background: linear-gradient(
+    90deg,
+    rgba(139, 92, 246, 0.35) 0%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(99, 102, 241, 0.35) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  mix-blend-mode: screen;
+  text-shadow: 0 0 14px rgba(139, 92, 246, 0.28);
+  margin: 0;
   border: none;
   transition: all 0.65s ease;
   transform: scale(1);
   translate: 0 0;
+}
+
+.intro .titulo h1 {
+  justify-content: center;
+  margin: 0;
+  color: rgba(196, 181, 253, 0.45);
+  font-size: clamp(1.5rem, 3vw, 2.8rem);
+  line-height: 1.2;
+  mix-blend-mode: screen;
+  text-shadow: 0 0 10px rgba(99, 102, 241, 0.28);
+  text-transform: none;
+}
+
+.intro .titulo h1:hover {
+  color: rgba(196, 181, 253, 0.9);
 }
 
 @keyframes moverEixo {
@@ -182,15 +240,19 @@ section {
 
 .intro h2:hover {
   transform: scale(1.05);
+  color: 
+  white;
 }
 
 .titulo {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 10px;
-  margin-bottom: 20px;
+  text-align: center;
 }
 
 .titulo p {
@@ -209,9 +271,10 @@ section {
 }
 
 .buttons-header {
+  position: relative;
+  z-index: 2;
   display: flex;
   gap: 20px;
-  margin-top: 20px;
 }
 
 @keyframes moverBtn {
@@ -2123,6 +2186,77 @@ section {
   gap: 10px;
 }
 
+/* Destaca produtos abaixo do limite com um aviso âmbar de alto contraste. */
+.stock2-page .estoque-alerta {
+  margin: 0 0 22px;
+  padding: 18px 22px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fcd34d;
+}
+
+.stock2-page .estoque-alerta[hidden],
+.stock2-page .estoque-notificacao[hidden] {
+  display: none;
+}
+
+.stock2-page .estoque-alerta strong {
+  display: block;
+  color: #fbbf24;
+  font-size: 0.9rem;
+}
+
+.stock2-page .estoque-alerta ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: rgb(255 237 190 / 88%);
+  font-size: 0.82rem;
+}
+
+.stock2-page #gerenciar .produto-identificacao {
+  flex-wrap: wrap;
+}
+
+.stock2-page .estoque-repor-tag {
+  padding: 4px 8px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-size: 0.67rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stock2-page #gerenciar .estoque-quantidade-baixa {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* Mantém a notificação instantânea visível sem bloquear a tela. */
+.stock2-page .estoque-notificacao {
+  position: fixed;
+  z-index: 20;
+  right: 20px;
+  bottom: 20px;
+  width: min(460px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 12px;
+  background: rgb(37 25 7 / 94%);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+  color: #fde68a;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
 .stock2-page #configuracoes .produto-botao {
   display: inline-flex;
   min-height: 42px;
@@ -2404,4 +2538,402 @@ section {
   background: #171221;
   object-fit: contain;
   object-position: center;
+}
+
+/* Libera rolagem própria para a seção Sobre, mantendo o restante da navegação SPA. */
+#sobre.content {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#sobre .main-sobre {
+  display: block;
+  width: 100%;
+  min-height: 100%;
+  height: auto;
+  padding: 132px clamp(18px, 6vw, 88px) 64px;
+  background: transparent;
+}
+
+/* Agrupa os três blocos em uma coluna e limita a largura de leitura. */
+#sobre .sobre-conteudo {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+}
+
+#sobre .sobre-apresentacao,
+#sobre .sobre-funcionamento,
+#sobre .sobre-vitrine {
+  display: block;
+  margin-bottom: clamp(48px, 7vw, 88px);
+}
+
+#sobre .sobre-cabecalho,
+#sobre .sobre-titulo-bloco {
+  margin-bottom: 26px;
+  text-align: center;
+}
+
+#sobre .sobre-tag {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #c084fc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+#sobre .sobre-cabecalho h2,
+#sobre .sobre-titulo-bloco h2 {
+  display: block;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1.15;
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+#sobre .sobre-cabecalho > p {
+  display: block;
+  margin: 14px auto 0;
+  color: rgb(255 255 255 / 68%);
+  font-size: clamp(0.9rem, 1.4vw, 1.05rem);
+  line-height: 1.65;
+  text-align: center;
+  transform: none;
+  transition: none;
+}
+
+/* Aplica o vidro fumê compartilhado aos cards e destaca a proposta de solução. */
+#sobre .sobre-introducao,
+#sobre .sobre-etapas {
+  display: grid;
+  gap: 20px;
+}
+
+#sobre .sobre-introducao {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#sobre .sobre-etapas {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+#sobre .sobre-card {
+  min-width: 0;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  border-radius: 20px;
+  background: rgba(14, 12, 24, 0.65);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+#sobre .sobre-card-problema {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+#sobre .sobre-dado {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: -4px 0 18px;
+  padding: 12px 18px;
+  border: 1px solid rgb(192 132 252 / 18%);
+  border-radius: 14px;
+  background: rgb(168 85 247 / 7%);
+}
+
+#sobre .sobre-dado strong {
+  color: #d8b4fe;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  line-height: 1.1;
+  text-shadow: 0 0 22px rgb(168 85 247 / 42%);
+}
+
+#sobre .sobre-dado span {
+  margin-top: 8px;
+  color: rgb(255 255 255 / 65%);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+#sobre .sobre-subdados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+#sobre .sobre-dado .sobre-subdados span {
+  margin: 0;
+  padding: 9px;
+  border: 1px solid rgb(192 132 252 / 16%);
+  border-radius: 10px;
+  background: rgb(168 85 247 / 7%);
+  font-size: 0.72rem;
+}
+
+#sobre .sobre-subdados strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #d8b4fe;
+  font-size: 0.9rem;
+}
+
+#sobre .sobre-dado small {
+  margin-top: 10px;
+  color: rgb(255 255 255 / 48%);
+  font-size: 0.68rem;
+}
+
+#sobre .sobre-card h3 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 1.12rem;
+}
+
+#sobre .sobre-card p {
+  display: block;
+  margin: 0;
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.88rem;
+  line-height: 1.75;
+  text-align: left;
+  transform: none;
+  transition: none;
+}
+
+#sobre .sobre-card-solucao {
+  border-color: rgb(168 85 247 / 55%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+#sobre .sobre-card-solucao strong {
+  color: #e9d5ff;
+}
+
+#sobre .sobre-card-solucao .sobre-selo {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid rgb(192 132 252 / 18%);
+  border-radius: 12px;
+  background: rgb(168 85 247 / 7%);
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.78rem;
+}
+
+#sobre .sobre-icone {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 18px;
+  place-items: center;
+  border-radius: 13px;
+  background: rgb(168 85 247 / 16%);
+  color: #d8b4fe;
+  font-size: 1.4rem;
+}
+
+/* Mantém os três passos alinhados e coloca os ícones em destaque. */
+#sobre .sobre-etapa {
+  position: relative;
+  padding-top: 26px;
+}
+
+#sobre .etapa-icone {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  place-items: center;
+  border: 1px solid rgb(168 85 247 / 30%);
+  border-radius: 14px;
+  background: rgb(168 85 247 / 12%);
+  color: #d8b4fe;
+  font-size: 1.35rem;
+}
+
+#sobre .etapa-numero {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  color: rgb(192 132 252 / 62%);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Centraliza o carrossel e mantém as setas sobre a imagem sem rolagem vertical. */
+#sobre .carrossel-moldura {
+  position: relative;
+  width: min(960px, 100%);
+  overflow: hidden;
+  margin: 0 auto;
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  border-radius: 20px;
+  background: rgba(14, 12, 24, 0.65);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+#sobre .carrossel-palco {
+  position: relative;
+  padding: 18px 62px 0;
+}
+
+#sobre .carrossel-slide {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 12px;
+  background: #080710;
+}
+
+#sobre .carrossel-slide[hidden] {
+  display: none;
+}
+
+#sobre .carrossel-slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+#sobre .carrossel-seta {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: rgb(14 12 24 / 82%);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.8rem;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+#sobre .carrossel-seta:hover,
+#sobre .carrossel-seta:focus-visible {
+  border-color: #a855f7;
+  background: rgb(111 75 255 / 42%);
+  box-shadow: 0 0 18px rgb(168 85 247 / 38%);
+}
+
+#sobre .carrossel-seta:focus-visible,
+#sobre .carrossel-ponto:focus-visible {
+  outline: 2px solid #d8b4fe;
+  outline-offset: 3px;
+}
+
+#sobre .carrossel-anterior {
+  left: 12px;
+}
+
+#sobre .carrossel-proximo {
+  right: 12px;
+}
+
+#sobre .carrossel-rodape {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 12px 18px 16px;
+}
+
+#sobre .carrossel-pontos {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#sobre .carrossel-ponto {
+  display: block;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 35%);
+  cursor: pointer;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+#sobre .carrossel-ponto.ativo {
+  background: #c084fc;
+  box-shadow: 0 0 12px rgb(192 132 252 / 72%);
+}
+
+#sobre .carrossel-legenda {
+  display: block;
+  margin: 0;
+  color: rgb(255 255 255 / 76%);
+  font-size: 0.82rem;
+  text-align: center;
+  transform: none;
+  transition: none;
+}
+
+/* Reorganiza os cards e reduz as laterais do carrossel em telas menores. */
+@media (max-width: 760px) {
+  #sobre .main-sobre {
+    padding-top: 112px;
+  }
+
+  #sobre .sobre-introducao {
+    grid-template-columns: 1fr;
+  }
+
+  #sobre .sobre-etapas {
+    grid-template-columns: 1fr;
+  }
+
+  #sobre .carrossel-palco {
+    padding: 14px 48px 0;
+  }
+
+  #sobre .carrossel-seta {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 480px) {
+  #sobre .main-sobre {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  #sobre .sobre-card {
+    padding: 21px;
+  }
+
+  #sobre .carrossel-palco {
+    padding: 10px 40px 0;
+  }
+
+  #sobre .carrossel-anterior {
+    left: 5px;
+  }
+
+  #sobre .carrossel-proximo {
+    right: 5px;
+  }
+
+  #sobre .carrossel-rodape {
+    flex-direction: column;
+    gap: 8px;
+  }
 }

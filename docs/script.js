@@ -229,3 +229,61 @@ if (formCadastro) {
     }
   });
 }
+
+// Controla os slides, os pontos e a legenda da vitrine da seção Sobre.
+const carrossel = document.querySelector(".carrossel-moldura");
+if (carrossel) {
+  const slides = Array.from(carrossel.querySelectorAll(".carrossel-slide"));
+  const pontos = Array.from(carrossel.querySelectorAll(".carrossel-ponto"));
+  const legenda = carrossel.querySelector(".carrossel-legenda");
+  const legendas = [
+    "Tela de Estoque",
+    "Cadastro de Novo Produto",
+    "Produto Listado e Ações",
+    "Painel de Indicadores Status",
+  ];
+  let slideAtual = 0;
+
+  // Atualiza o conteúdo acessível e anima a tela escolhida apenas com x e opacidade.
+  function mostrarSlide(novoIndice, direcao = 1) {
+    const indiceNormalizado = (novoIndice + slides.length) % slides.length;
+    if (indiceNormalizado === slideAtual) return;
+    slideAtual = indiceNormalizado;
+    slides.forEach((slide, indice) => {
+      slide.hidden = indice !== slideAtual;
+      slide.setAttribute("aria-hidden", String(indice !== slideAtual));
+    });
+    pontos.forEach((ponto, indice) => {
+      const ativo = indice === slideAtual;
+      ponto.classList.toggle("ativo", ativo);
+      if (ativo) {
+        ponto.setAttribute("aria-current", "true");
+      } else {
+        ponto.removeAttribute("aria-current");
+      }
+    });
+    legenda.textContent = `${slideAtual + 1}/${slides.length} — ${legendas[slideAtual]}`;
+
+    const slide = slides[slideAtual];
+    if (window.gsap) {
+      window.gsap.killTweensOf(slide);
+      window.gsap.fromTo(
+        slide,
+        { x: 36 * direcao, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.45, ease: "power2.out" }
+      );
+    }
+  }
+
+  carrossel.querySelector(".carrossel-anterior").addEventListener("click", () => {
+    mostrarSlide(slideAtual - 1, -1);
+  });
+  carrossel.querySelector(".carrossel-proximo").addEventListener("click", () => {
+    mostrarSlide(slideAtual + 1, 1);
+  });
+  pontos.forEach((ponto, indice) => {
+    ponto.addEventListener("click", () => {
+      mostrarSlide(indice, indice < slideAtual ? -1 : 1);
+    });
+  });
+}
