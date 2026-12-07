@@ -22,6 +22,11 @@ navs.forEach((nav) => {
   }
 });
 
+const btnSaibaMais = document.getElementById('saiba-mais');
+if (btnSaibaMais) {
+  btnSaibaMais.addEventListener('click', () => navClicked(btnSaibaMais));
+}
+
 const btnOrcamento = document.getElementById('orcamento');
 if (btnOrcamento) {
   btnOrcamento.addEventListener('click', () => {
